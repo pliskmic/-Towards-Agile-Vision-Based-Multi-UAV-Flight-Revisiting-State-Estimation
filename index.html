@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Towards Agile Vision-Based Multi-UAV Flight: Revisiting State Estimation</title>
+<style>
+body {
+  font-family: sans-serif;
+  max-width: 860px;
+  margin: 60px auto;
+  padding: 0 24px;
+  color: #222;
+  line-height: 1.6;
+}
+h1 {
+  font-size: 1.5em;
+  margin-bottom: 0.3em;
+}
+.subtitle {
+  color: #555;
+  font-size: 0.95em;
+  margin-bottom: 2.5em;
+}
+h2 {
+  font-size: 1.1em;
+  margin-top: 2.5em;
+  margin-bottom: 0.8em;
+  border-bottom: 1px solid #ddd;
+  padding-bottom: 0.3em;
+}
+.video-wrapper {
+  position: relative;
+  padding-bottom: 56.25%;
+  height: 0;
+  margin: 1em 0 2.5em 0;
+}
+.video-wrapper iframe {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  border: 0;
+  border-radius: 6px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1em 0;
+}
+td {
+  padding: 0.6em 0.8em;
+  border-bottom: 1px solid #eee;
+}
+td:first-child {
+  width: 280px;
+  color: #555;
+}
+td a {
+  color: #0066cc;
+}
+.todo {
+  background: #fff3cd;
+  color: #856404;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 0.85em;
+}
+.abstract {
+  background: #f9f9f9;
+  padding: 1em 1.2em;
+  border-radius: 4px;
+  font-size: 0.95em;
+  margin: 1em 0;
+}
+</style>
+</head>
+<body>
+
+<h1>Towards Agile Vision-Based Multi-UAV Flight: Revisiting State Estimation</h1>
+<p class="subtitle">Submitted to IROS 2026</p>
+
+<!-- TODO: change to "IROS 2026" after acceptance -->
+
+<h2>Abstract</h2>
+<div class="abstract">
+Agile multi-UAV flight requires accurate and low-latency onboard estimation of the kinematic states of neighboring UAVs for collision avoidance, motion coordination, etc. Most vision-based approaches rely on position-only measurements, inferring velocity and acceleration indirectly from displacement. We show that this introduces a fixed structural delay in the estimation of higher-order states, which limits the achievable agility. To address this, we propose to integrate tilt measurements, provided by a state-of-the-art visual detector, which inform about the thrust direction of co-planar multirotor UAVs. We benchmark four position-only and five pose-aware estimators, including a novel formulation of a linear thrust-constraining Kalman Filter, on two real-world and one high-fidelity photorealistic simulated dataset over different levels of agility (3–21 m s<sup>−2</sup>). In our setup, pose-aware estimation consistently reduces the average velocity and acceleration estimation errors by 40 % and 57 % across the three datasets with the proposed KF formulation outperforming the other estimators. Position-only filters exhibit a constant ~300 ms delay in acceleration step response independent of agility, whereas the tilt-constrained estimators operate near the physical response limit given by the camera frame-rate by observing the change in thrust direction before the displacement accumulates. In a closed-loop leader–follower simulated experiment with NMPC control, position-only estimation of the leader's state fails to facilitate stable hovering of the follower, while the proposed estimator enables tracking of lateral maneuvers exceeding 2 g of acceleration.
+</div>
+
+<h2>Video</h2>
+<div class="video-wrapper">
+  <iframe src="https://www.youtube.com/embed/2dvHwL75_k0"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen></iframe>
+</div>
+
+<h2>Code & Data</h2>
+<table>
+    <tr>
+    <td>📊 State estimation & CMA-ES tuning code</td>
+    <td><a href="https://github.com/anonymiros-bot/tilt-detection-and-estimation">github.com/anonymiros-bot/tilt-detection-and-estimation</a></td>
+    <!-- TODO: update to real repo after de-anonymization -->
+  </tr>
+  <tr>
+    <td>📦 UAV state estimation benchmark</td>
+    <td><a href="https://drive.google.com/file/d/1rVYhiVOzvNwJvnfJHwRbuJrUifHJma2F/view?usp=drive_link">Google Drive</a></td>
+  </tr>
+  <tr>
+    <td>🔍 YOLOv5-6D code</td>
+    <td><a href="https://github.com/anonymiros-bot/YOLOv5-6D-Pose">github.com/anonymiros-bot/YOLOv5-6D-Pose</a></td>
+    <!-- TODO: update to real repo after de-anonymization -->
+  </tr>
+<tr>
+    <td>🧠 YOLOv5-6D weights</td>
+    <td><a href="https://drive.google.com/file/d/1EL4UmK5QDfc8CrBhunN8P-xHqFs4eJvv/view?usp=drive_link">Google Drive</a> (unreal, phantom4, mavic2)</td>
+</tr>
+<tr>
+    <td>🖼️ Flight sequence images (processed)</td>
+    <td><a href="https://drive.google.com/file/d/179BaZZiU6lcHpQI2ritt7IL802FehSvc/view?usp=drive_link">Google Drive</a> — Unreal (ours) + Phantom 4 &amp; Mavic 2 (MAV6D, Zheng et al.)</td>
+</tr>
+<tr>
+    <td>🔗 MAV6D dataset (Zheng et al.)</td>
+    <td><a href="https://github.com/WindyLab/MAV6D">Original source</a> — unprocessed Phantom 4 &amp; Mavic 2 images</td>
+</tr>
+<tr>
+    <td>🖼️ Detector training images (Unreal)</td>
+    <td><a href="https://drive.google.com/file/d/1H4CEpFuswE7IigmcYTkKquu8ckmK7BTK/view?usp=drive_link">Google Drive</a></td>
+</tr>
+</table>
+
+<h2>Pipeline</h2>
+<pre>
+images → YOLOv5-6D → keypoints → PnP → pnp_pos, pnp_q → estimators → filtered state
+         (detection)  (9 pts)   (pose)  (measurements)  (Z-KF, etc.)  (pos, vel, acc)
+</pre>
+
+<h2>Quick Start</h2>
+
+<p><strong>Path A: Reproduce paper results (minimal)</strong></p>
+<p>Detections are pre-computed — no images or YOLOv5-6D needed.</p>
+<pre>
+# 1. Clone
+git clone https://github.com/anonymiros-bot/tilt-detection-and-estimation
+cd tilt-detection-and-estimation
+
+# 2. Get data (choose one)
+./setup_data.sh                        # downloads data + 10 independent tuning runs per filter
+
+# 3. Evaluate (reproduces Table II)
+./run_evaluation.sh unreal_train unreal_test      # Unreal
+./run_evaluation.sh unreal_train phantom4_test    # Phantom 4
+./run_evaluation.sh unreal_train mavic2_test      # Mavic 2
+
+# (optional) Re-tune estimators from scratch
+./run_tuning.sh unreal_train
+</pre>
+
+<p><strong>Path B: Run detection from images (full pipeline)</strong></p>
+<p>Generate your own detections using YOLOv5-6D + PnP.
+Based on <a href="https://github.com/cviviers/YOLOv5-6D-Pose">YOLOv5-6D-Pose</a> by Viviers et al., see original repo for details.</p>
+<pre>
+# 1. Clone & install
+git clone https://github.com/anonymiros-bot/YOLOv5-6D-Pose
+cd YOLOv5-6D-Pose
+pip install -r requirements.txt
+cd utils && python setup.py build_ext --inplace && cd ..
+
+# 2. Download pre-trained weights (~2.7 GB)
+./setup_weights.sh
+
+# 3. Download flight sequence images (~70 GB, includes Unreal + Phantom 4 + Mavic 2)
+./setup_data.sh
+
+# 4. Run detection + PnP
+python pnp_eval_all_unreal_flying.py   # 140 flying sequences
+python pnp_eval_all_unreal_step.py     # 35 step response sequences
+python pnp_eval_all_real_mavic2.py     # DJI Mavic 2
+python pnp_eval_all_real_phantom4.py   # DJI Phantom 4
+
+# 5. Run state estimation on the outputs using Path A steps 2-3
+</pre>
+
+<p><strong>Path C: Train your own detector (Unreal)</strong></p>
+<p>We release ~13k training images for benchmarking new UAV pose estimation methods.
+This training set is completely independent from the test sequences used for evaluation.
+See <a href="https://github.com/cviviers/YOLOv5-6D-Pose">original YOLOv5-6D-Pose repo</a> for full training documentation.</p>
+<pre>
+# 1. Clone & install (same as Path B step 1)
+
+# 2. Download Unreal training images (~15 GB)
+./setup_train_data.sh
+
+# 3. Train (adjust --batch to fit your GPU memory)
+python train.py \
+    --data configs/unreal.yaml \
+    --cfg models/yolov5x_6dpose_bifpn.yaml \
+    --hyp configs/hyp.single.yaml \
+    --weights yolov5x.pt \
+    --batch 40 \
+    --epochs 1000 \
+    --optimizer Adam
+
+# 4. Run Path B steps 3–5 using your trained weights
+</pre>
+
+<p style="font-size: 0.9em; color: #555;">
+Setup scripts attempt automatic download via <code>gdown</code> — if download fails,
+see the script output for manual download links.
+</p>
+
+<!--
+<h2>Dataset Details</h2>
+
+<p><strong>UAV state estimation benchmark</strong> — Flight sequences with ground truth and detections.</p>
+<pre>
+├── unreal_train/train.json     # 70 seq for tuning
+├── unreal_test/test.json       # 70 seq for evaluation
+├── acc_step_test/test.json     # 35 seq for latency analysis (Table V)
+├── phantom4_train/train.json   
+├── phantom4_test/test.json     # 68 seq total, static camera, 1.9–5.1 m
+├── mavic2_train/train.json     
+└── mavic2_test/test.json       # 61 seq total, static camera, 1.9–5.1 m
+</pre>
+
+<p>Each sequence contains:</p>
+<pre>
+Ground truth        pos, rts_vel, rts_acc    position, velocity, acceleration
+                    quat, omega_b            orientation, angular velocity
+                    t                        timestamps
+                    level                    agility: 3, 6, 9, 12, 15, 18, 21 m/s² (Unreal only)
+
+Detections          pnp_pos, pnp_q           position & orientation from YOLOv5-6D + PnP
+
+Metadata            image_dir                path to corresponding images (Unreal only)
+</pre>
+-->
+
+<h2>A benchmark dataset </h2>
+
+<p><strong>Pre-computed detections (for estimator development)</strong></p>
+<p>If you are developing new state estimation methods, you can use our benchmark data directly — no images or detector needed. Each JSON contains
+ground truth states and YOLOv5-6D + PnP detections across multiple agility levels,
+ready to use as input to your estimator. See Path A above.</p>
+<pre>
+├── unreal_train/train.json     # 70 seq for tuning 
+├── unreal_test/test.json       # 70 seq for evaluation
+├── acc_step_test/test.json     # 35 seq for latency analysis (Table V)
+├── phantom4_train/train.json   # from MAV6D (Zheng et al.)
+├── phantom4_test/test.json     # 68 seq, static camera, 1.9–5.1 m
+├── mavic2_train/train.json     # from MAV6D (Zheng et al.)
+└── mavic2_test/test.json       # 61 seq, static camera, 1.9–5.1 m
+</pre>
+
+<p>Each sequence contains:</p>
+<pre>
+Ground truth        pos, rts_vel, rts_acc    position, velocity, acceleration
+                    quat, omega_b            orientation, angular velocity
+                    t                        timestamps
+                    level                    agility: 3, 6, 9, 12, 15, 18, 21 m/s² (Unreal only)
+
+Detections          pnp_pos, pnp_q           position & orientation from YOLOv5-6D + PnP
+</pre>
+
+<p><strong>Flight sequence images (for pose detection/tracking development)</strong></p>
+<p>If you are developing new visual detection or tracking methods — monocular depth,
+feature-based tracking, alternative pose estimators, etc. — we provide photorealistic
+simulated (Unreal) and real-world (Phantom 4 &amp; Mavic 2, from <a href="https://github.com/WindyLab/MAV6D">MAV6D</a>)
+image sequences of UAV flight with varying camera distances
+and agility levels. A Python <strong>data loader</strong> (<code>load_dataset.py</code>, included in <a href="https://github.com/anonymiros-bot/YOLOv5-6D-Pose">YOLOv5-6D repo</a>) provides direct access to images, ground truth,
+and detections per frame:</p>
+<pre>
+from load_dataset import load_dataset, list_datasets
+
+# See what's available
+list_datasets()
+# → unreal_flying, unreal_step, mavic2, phantom4
+
+# Load all sequences from a dataset
+data = load_dataset("unreal_flying")
+seq  = data["42"]                       # one of 140 main unreal sequences
+
+seq["t"]                    # (N,)   timestamps
+seq["pos"]                  # (N,3)  GT position
+seq["quat"]                 # (N,4)  GT orientation xyzw
+seq["rts_vel"]              # (N,3)  GT velocity
+seq["rts_acc"]              # (N,3)  GT acceleration
+seq["pnp_pos"]              # (N,3)  detected position (NaN if failed)
+seq["pnp_q"]                # (N,4)  detected orientation xyzw (NaN if failed)
+seq["images"]               # [N]    paths to image files
+seq["metadata"]["level"]    # agility level (Unreal only)
+
+
+# Real-world datasets use session/sequence keys (to stay aligned with original MAV6D dataset structure)
+data = load_dataset("mavic2")
+seq  = data["01/0101"]
+seq["pos"]                  # (N,3) GT position in VICON frame
+# ... same fields as above
+seq["images"]               # [N]   paths to image files
+
+# If you don't want to study the directory structure — just iterate over keys
+for key, seq in data.items():
+    print(key, seq["pos"].shape, len(seq["images"]))
+</pre>
+
+
+
+<!-- 
+=== RELEASE CHECKLIST ===
+
+[ ] Estimator code
+    [x] Clean repo
+    [x] Fix README
+    [ ] De-anonymize after acceptance
+
+[ ] UAV state estimation benchmark
+    [ ] Export detection outputs for all sequences
+    [ ] Include GT pos/vel/acc
+    [ ] Document format
+    [ ] Upload (Zenodo? university server?)
+
+[ ] Unreal training images
+    [ ] ~13k training images
+    [ ] 3D bounding box annotations
+    [ ] Document format
+    [ ] Upload
+
+[ ] Unreal testing images  
+    [ ] 140 sequences, 33460 frames
+    [ ] Annotations
+    [ ] Upload
+
+[ ] YOLOv5-6D
+    [ ] Code repo (fork? separate repo?)
+    [ ] Trained weights (Unreal, Phantom 4, Mavic 2)
+    [ ] Training config
+    [ ] Upload weights
+
+[ ] Final
+    [ ] Update this page with real links
+    [ ] Update bit.ly redirect
+    [ ] De-anonymize repos
+-->
+
+<p style="margin-top: 3em; color: #666; font-size: 0.9em;">
+📝 Repository structure and documentation are being refined based on user feedback.
+</p>
+
+<p style="color: #666; font-size: 0.9em;">
+Questions or issues? <a href="mailto:anonymiros@gmail.com">anonymiros@gmail.com</a>
+</p>
+
+</body>
+</html>
